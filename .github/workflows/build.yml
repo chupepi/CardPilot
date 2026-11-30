@@ -12,7 +12,7 @@ jobs:
           - os: windows-latest
             command: npm run dist:win
             name: windows
-          - os: macos-15
+          - os: macos-latest
             command: npm run dist:mac
             name: macos
     runs-on: ${{ matrix.os }}
