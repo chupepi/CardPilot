@@ -13,14 +13,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: 880de41a6731deb66bd56423cf15ff2ac4fbe2cc
+      - name: Wait for verified installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run watch 46481614445 --repo "$GITHUB_REPOSITORY" --interval 15 --exit-status
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 46477429769
+          run-id: 46481614445
           path: release
           merge-multiple: true
-      - name: Archive source and calculate checksums
+      - name: Check installers and archive source
         run: |
+          test -f release/CardPilot-0.1.0-mac-arm64.dmg
+          test -f release/CardPilot-0.1.0-mac-x64.dmg
+          test -f release/CardPilot-0.1.0-windows-x64-setup.exe
           git archive --format=zip --prefix=CardPilot/ -o release/CardPilot-0.1.0-source.zip HEAD
           cd release
           sha256sum *.zip *.dmg *.exe > SHA256SUMS.txt
