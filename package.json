@@ -45,7 +45,7 @@
         "dmg"
       ],
       "category": "public.app-category.utilities",
-      "identity": null,
+      "identity": "-",
       "icon": "build/icon.icns"
     },
     "win": {
