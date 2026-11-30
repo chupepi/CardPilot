@@ -1,0 +1,31 @@
+name: Publish CardPilot 0.1.0
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 880de41a6731deb66bd56423cf15ff2ac4fbe2cc
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46477429769
+          path: release
+          merge-multiple: true
+      - name: Archive source and calculate checksums
+        run: |
+          git archive --format=zip --prefix=CardPilot/ -o release/CardPilot-0.1.0-source.zip HEAD
+          cd release
+          sha256sum *.zip *.dmg *.exe > SHA256SUMS.txt
+      - name: Publish version 0.1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 release/* --target 880de41a6731deb66bd56423cf15ff2ac4fbe2cc --title "CardPilot 0.1.0" --notes-file .github/RELEASE_NOTES.md --prerelease
