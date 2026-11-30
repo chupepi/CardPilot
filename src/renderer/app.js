@@ -98,3 +98,34 @@ $('#logout-button').addEventListener('click', () => $('#confirm-logout').showMod
 $('#confirm-logout-button').addEventListener('click', () => { $('#confirm-logout').close(); $('#settings-dialog').close(); selectedId = null; act(() => api.logout(), 'Сессия удалена.'); });
 api.onState(render); api.snapshot().then(result => result.ok ? render(result.value) : toast(result.error, true));
 setInterval(time, 1000);
+
+let catalogGames = [], catalogNext = null, catalogBusy = false;
+function renderCatalog() {
+  $('#catalog-list').innerHTML = catalogGames.length ? catalogGames.map(game => {
+    const known = state.games.find(g => g.appId === game.appId);
+    const eligible = known && known.remaining > 0;
+    return `<div class="catalog-row"><div><strong>${esc(game.name)}</strong><small>${eligible ? 'Доступно: ' + cards(known.remaining) : 'Выпадения не подтверждены'} · ${game.mac ? 'Mac / ' : ''}${game.windows ? 'Windows' : ''}</small></div><button class="button" data-store-game="${game.appId}">В Steam ↗</button></div>`;
+  }).join('') : '<div class="empty">Ничего не найдено.</div>';
+  $('#catalog-more').hidden = catalogNext === null;
+  $('#catalog-more').disabled = catalogBusy;
+  $('#catalog-sync').disabled = !state.account || state.scanning || catalogBusy;
+}
+async function loadCatalog(reset = false) {
+  if (catalogBusy) return;
+  catalogBusy = true; $('#catalog-status').textContent = 'Поиск в Steam…';
+  try {
+    const result = await api.catalog(reset ? 0 : catalogNext || 0, $('#catalog-query').value.trim());
+    if (!result.ok) throw new Error(result.error);
+    if (reset) catalogGames = [];
+    const seen = new Set(catalogGames.map(g => g.appId));
+    catalogGames.push(...result.value.games.filter(g => !seen.has(g.appId)));
+    catalogNext = result.value.nextOffset;
+    $('#catalog-status').textContent = `Показано ${catalogGames.length} · в поиске Steam: ${result.value.total}`;
+  } catch (err) { $('#catalog-status').textContent = err.message; }
+  finally { catalogBusy = false; renderCatalog(); }
+}
+$('#catalog-button').addEventListener('click', () => { $('#catalog-dialog').showModal(); if (!catalogGames.length) loadCatalog(true); });
+$('#catalog-search-form').addEventListener('submit', event => { event.preventDefault(); loadCatalog(true); });
+$('#catalog-more').addEventListener('click', () => loadCatalog());
+$('#catalog-list').addEventListener('click', event => { const button = event.target.closest('[data-store-game]'); if (button) act(() => api.openGameStore(Number(button.dataset.storeGame))); });
+$('#catalog-sync').addEventListener('click', async () => { await act(() => api.refresh(), 'Очередь обновлена. Игры с доступными выпадениями добавлены.'); renderCatalog(); });

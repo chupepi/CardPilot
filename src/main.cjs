@@ -5,6 +5,7 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const { SteamWeb } = require('./core/steam-web.cjs');
+const { Catalog } = require('./core/catalog.cjs');
 const { Engine } = require('./core/engine.cjs');
 const { Store } = require('./store.cjs');
 const { createNativeWorker } = require('./native-worker.cjs');
@@ -19,6 +20,7 @@ let quitting = false;
 let tickTimer;
 let powerId = null;
 let accountOperation = false;
+const catalog = new Catalog();
 const smoke = !app.isPackaged && process.argv.includes('--smoke');
 const demo = smoke && process.argv.includes('--fixture');
 const uiFile = path.join(__dirname, 'renderer', 'index.html');
@@ -150,6 +152,11 @@ function registerIPC() {
     refresh: () => engine.refresh(), settings: (_, value) => engine.updateSettings(value),
     game: (_, id, patch) => engine.updateGame(id, patch),
     'open-steam': () => shell.openExternal('steam://open/main'),
+    'catalog': (_, offset, term) => catalog.page(offset, term),
+    'open-game-store': (_, id) => {
+      if (!Number.isInteger(id) || id <= 0 || id > 0xffffffff) throw new Error('Некорректная игра.');
+      return shell.openExternal(`steam://store/${id}`);
+    },
     'export-logs': async () => {
       const result = await dialog.showSaveDialog(window, { title: 'Экспорт журнала', defaultPath: 'CardPilot-journal.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
       if (!result.canceled && result.filePath) await fs.writeFile(result.filePath, JSON.stringify({ version: app.getVersion(), logs: engine.logs }, null, 2), { mode: 0o600 });

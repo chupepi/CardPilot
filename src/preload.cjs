@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('cardpilot', {
   game: (id, patch) => ipcRenderer.invoke('game', id, patch),
   exportLogs: () => ipcRenderer.invoke('export-logs'),
   openSteam: () => ipcRenderer.invoke('open-steam'),
+  catalog: (offset, term) => ipcRenderer.invoke('catalog', offset, term),
+  openGameStore: id => ipcRenderer.invoke('open-game-store', id),
   onState: callback => {
     const listener = (_, state) => callback(state);
     ipcRenderer.on('state', listener);
